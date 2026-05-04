@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Management</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-volver { text-decoration: none; color: #007bff; font-weight: bold; }
+        .controls-row { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .form-group { display: flex; gap: 10px; flex: 1; }
+        input[type="text"] { padding: 10px; border: 1px solid #ced4da; border-radius: 5px; flex: 1; outline: none; }
+        button, .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; color: white; font-weight: bold; text-decoration: none; display: inline-block; text-align: center; }
+        .btn-primary { background-color: #007bff; }
+        .btn-success { background-color: #28a745; }
+        .btn-secondary { background-color: #6c757d; }
+        .btn-warning { background-color: #ffc107; color: #212529; }
+        .btn-danger { background-color: #dc3545; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #dee2e6; }
+        th { background-color: #f8f9fa; }
+        tr:hover { background-color: #f1f3f5; }
+        .actions { display: flex; gap: 8px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Database Manager</h1>
+            <a href="/" class="btn-volver">← Volver a inicio</a>
+        </div>
+
+        <div class="controls-row">
+            <form class="form-group" action="/db" method="GET">
+                <input type="text" name="search" placeholder="Search by name..." value="{{ search_query or '' }}">
+                <button type="submit" class="btn-primary">buscar</button>
+                <a href="/db" class="btn btn-secondary">limpiar</a>
+            </form>
+
+            <form class="form-group" action="/add" method="POST">
+                <input type="text" name="name" placeholder="Name" required>
+                <input type="text" name="description" placeholder="Description" required>
+                <button type="submit" class="btn-success">+ añadir</button>
+            </form>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in results %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.description }}</td>
+                    <td class="actions">
+                        <!-- He movido los datos a atributos 'data-' para que el JS sea más limpio y no de error -->
+                        <button class="btn btn-warning" 
+                                onclick="editEntry(this)"
+                                data-id="{{ item.id }}"
+                                data-name="{{ item.name }}"
+                                data-description="{{ item.description }}">
+                            Editar
+                        </button>
+                        <a href="/delete/{{ item.id }}" class="btn btn-danger" 
+                           onclick="return confirm('Are you sure?');">
+                            Borrar
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 20px; color: #6c757d;">No se encontraron registros.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        function editEntry(button) {
+            // Leemos los datos directamente desde el botón para evitar errores de comillas en el HTML
+            const id = button.getAttribute('data-id');
+            const currentName = button.getAttribute('data-name');
+            const currentDesc = button.getAttribute('data-description');
+
+            let newName = prompt("Edit Name:", currentName);
+            if (newName === null || newName === "") return;
+            
+            let newDesc = prompt("Edit Description:", currentDesc);
+            if (newDesc === null || newDesc === "") return;
+
+            let form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/edit/' + id;
+
+            let inputName = document.createElement('input');
+            inputName.type = 'hidden';
+            inputName.name = 'name';
+            inputName.value = newName;
+            form.appendChild(inputName);
+
+            let inputDesc = document.createElement('input');
+            inputDesc.type = 'hidden';
+            inputDesc.name = 'description';
+            inputDesc.value = newDesc;
+            form.appendChild(inputDesc);
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+</body>
+</html>
